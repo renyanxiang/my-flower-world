@@ -1,0 +1,18 @@
+{
+  "name": "花园世界成熟提醒助手",
+  "short_name": "花园提醒",
+  "description": "记录花朵成熟时间，提供本地倒计时和成熟提醒。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5efe4",
+  "theme_color": "#8c5a1f",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

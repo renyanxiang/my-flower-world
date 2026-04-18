@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>花园世界成熟提醒助手</title>
+    <meta name="theme-color" content="#8c5a1f" />
+    <meta name="description" content="记录花朵成熟时间，提供本地倒计时和成熟提醒。" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="hero">
+        <p class="eyebrow">My Flower World Helper</p>
+        <h1>花朵成熟提醒助手</h1>
+        <p id="app-version" class="app-version"></p>
+        <p class="intro">
+          用本地记录代替自动化脚本。它会持续计算成熟时间，并在接近成熟或已经成熟时提醒你手动收取。
+        </p>
+        <div class="hero-actions">
+          <button type="button" id="install-app" class="secondary" hidden>安装到桌面</button>
+          <p id="app-status" class="app-status">正在检查离线能力…</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <form id="flower-form" class="flower-form">
+          <label>
+            地块 / 花盆
+            <input id="zone" name="zone" type="text" placeholder="例如：1 号地块 / 北侧花盆" />
+          </label>
+
+          <label>
+            常用模板
+            <select id="preset" name="preset">
+              <option value="">手动填写</option>
+              <option value="sunflower">向日葵 · 180 分钟 · 提前 10 分钟</option>
+              <option value="rose">玫瑰 · 240 分钟 · 提前 15 分钟</option>
+              <option value="tulip">郁金香 · 120 分钟 · 提前 10 分钟</option>
+              <option value="lily">百合 · 360 分钟 · 提前 20 分钟</option>
+              <option value="jasmine">茉莉 · 90 分钟 · 提前 5 分钟</option>
+            </select>
+          </label>
+
+          <label>
+            花朵名称
+            <input id="name" name="name" type="text" placeholder="例如：向日葵" required />
+          </label>
+
+          <label>
+            种植时间
+            <input id="plantedAt" name="plantedAt" type="datetime-local" required />
+          </label>
+
+          <label>
+            成熟时长（分钟）
+            <input
+              id="durationMinutes"
+              name="durationMinutes"
+              type="number"
+              min="1"
+              step="1"
+              value="180"
+              required
+            />
+          </label>
+
+          <label>
+            提前提醒（分钟）
+            <input
+              id="remindBeforeMinutes"
+              name="remindBeforeMinutes"
+              type="number"
+              min="0"
+              step="1"
+              value="10"
+              required
+            />
+          </label>
+
+          <div class="actions">
+            <button type="submit">添加记录</button>
+            <button type="button" id="notify-permission" class="secondary">开启通知</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <h2>截图识别导入</h2>
+          <div class="toolbar-actions">
+            <button type="button" id="ocr-run" class="secondary">开始 OCR</button>
+            <button type="button" id="ocr-import-all" class="secondary">导入全部识别结果</button>
+          </div>
+        </div>
+        <div class="ocr-layout">
+          <div class="ocr-controls">
+            <label>
+              上传截图
+              <input id="ocr-image" type="file" accept="image/*" />
+            </label>
+            <label>
+              导入默认地块 / 花盆
+              <input id="ocr-default-zone" type="text" placeholder="识别不到时使用，例如：默认花圃" />
+            </label>
+            <p id="ocr-status" class="app-status">
+              上传截图后开始识别。首次 OCR 需要联网加载识别模型。
+            </p>
+            <img id="ocr-preview" class="ocr-preview" alt="截图预览" hidden />
+          </div>
+          <div>
+            <div id="ocr-empty" class="empty-state">
+              识别结果会先显示在这里。你可以改名称、剩余时间和地块，再一键导入。
+            </div>
+            <div id="ocr-results" class="ocr-results"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <h2>当前花圃</h2>
+          <div class="toolbar-actions">
+            <button type="button" id="export-data" class="secondary">导出记录</button>
+            <button type="button" id="import-trigger" class="secondary">导入记录</button>
+            <button type="button" id="clear-harvested" class="secondary">清理已收取</button>
+          </div>
+        </div>
+        <input id="import-file" type="file" accept="application/json" hidden />
+        <div id="empty-state" class="empty-state">
+          还没有记录。每次在游戏里种下花朵后，在这里记一笔即可。
+        </div>
+        <div id="flower-groups" class="flower-groups"></div>
+      </section>
+    </main>
+
+    <template id="group-template">
+      <section class="group-card">
+        <div class="group-header">
+          <div>
+            <h3 class="group-title"></h3>
+            <p class="group-meta"></p>
+          </div>
+        </div>
+        <ul class="flower-list"></ul>
+      </section>
+    </template>
+
+    <template id="flower-item-template">
+      <li class="flower-item">
+        <div class="flower-main">
+          <div>
+            <h3 class="flower-name"></h3>
+            <p class="flower-meta"></p>
+          </div>
+          <span class="status-badge"></span>
+        </div>
+        <div class="flower-timing">
+          <p class="countdown"></p>
+          <p class="mature-time"></p>
+        </div>
+        <div class="flower-actions">
+          <button type="button" class="harvest-button">标记已收取</button>
+          <button type="button" class="delete-button secondary">删除</button>
+        </div>
+      </li>
+    </template>
+
+    <template id="ocr-item-template">
+      <article class="ocr-item">
+        <div class="ocr-item-header">
+          <strong class="ocr-item-title"></strong>
+          <span class="status-badge ocr-confidence"></span>
+        </div>
+        <div class="ocr-item-grid">
+          <label>
+            花朵名称
+            <input class="ocr-name" type="text" />
+          </label>
+          <label>
+            地块 / 花盆
+            <input class="ocr-zone" type="text" />
+          </label>
+          <label>
+            剩余分钟
+            <input class="ocr-remaining" type="number" min="1" step="1" />
+          </label>
+          <label>
+            提前提醒（分钟）
+            <input class="ocr-remind-before" type="number" min="0" step="1" value="10" />
+          </label>
+        </div>
+        <p class="ocr-raw"></p>
+      </article>
+    </template>
+
+    <script src="./script.js"></script>
+  </body>
+  </html>
